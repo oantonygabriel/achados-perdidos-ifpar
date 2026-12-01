@@ -1,0 +1,45 @@
+<div class="row mb-4 g-2 align-items-center">
+  <div class="col-md-6">
+    <input type="text" class="form-control" placeholder="Pesquisar por nome ou descrição..."
+           [(ngModel)]="busca" (input)="carregarItens()">
+  </div>
+  <div class="col-md-4">
+    <select class="form-select" [(ngModel)]="filtroTipo" (change)="carregarItens()">
+      <option value="">Todos os objetos (Perdidos e Encontrados)</option>
+      <option value="perdido">Apenas Perdidos</option>
+      <option value="encontrado">Apenas Encontrados</option>
+    </select>
+  </div>
+  <div class="col-md-2 text-end">
+    <a routerLink="/cadastrar" class="btn btn-success w-100">+ Novo Anúncio</a>
+  </div>
+</div>
+
+<div class="row row-cols-1 row-cols-md-3 g-4">
+  <div class="col" *ngFor="let item of itens">
+    <div class="card h-100 shadow-sm">
+      <img *ngIf="item.foto" [src]="itemService.baseUrl + item.foto" class="card-img-top" style="height: 200px; object-fit: cover;">
+      <div *ngIf="!item.foto" class="bg-light text-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+        Sem foto
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="badge" [ngClass]="item.tipo === 'perdido' ? 'bg-danger' : 'bg-primary'">
+            {{ item.tipo | uppercase }}
+          </span>
+          <span *ngIf="item.devolvido === 1" class="badge bg-success">DEVOLVIDO</span>
+        </div>
+        <h5 class="card-title">{{ item.nome }}</h5>
+        <p class="card-text text-truncate">{{ item.descricao }}</p>
+        <p class="small text-muted mb-0"><strong>Local:</strong> {{ item.local }} | <strong>Data:</strong> {{ item.data }}</p>
+      </div>
+      <div class="card-footer bg-white border-top-0">
+        <a [routerLink]="['/detalhes', item.id]" class="btn btn-outline-success btn-sm w-100">Ver Detalhes</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div *ngIf="itens.length === 0" class="alert alert-info text-center mt-4">
+  Nenhum objeto encontrado com os filtros atuais.
+</div>

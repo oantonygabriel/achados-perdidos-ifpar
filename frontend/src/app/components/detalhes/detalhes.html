@@ -1,0 +1,26 @@
+<div class="card shadow-sm mx-auto" style="max-width: 700px;" *ngIf="item">
+  <img *ngIf="item.foto" [src]="itemService.baseUrl + item.foto" class="card-img-top" style="max-height: 350px; object-fit: cover;">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="badge fs-6" [ngClass]="item.tipo === 'perdido' ? 'bg-danger' : 'bg-primary'">
+        Objeto {{ item.tipo | uppercase }}
+      </span>
+      <span *ngIf="item.devolvido === 1" class="badge bg-success fs-6">OBJETO DEVOLVIDO</span>
+    </div>
+
+    <h3>{{ item.nome }}</h3>
+    <p class="lead">{{ item.descricao }}</p>
+    <hr>
+    <p><strong>Local:</strong> {{ item.local }}</p>
+    <p><strong>Data do ocorrido:</strong> {{ item.data }}</p>
+
+    <div class="d-flex gap-2 mt-4 flex-wrap">
+      <button *ngIf="item.devolvido === 0" (click)="marcarDevolvido()" class="btn btn-success">
+        Marcar como Devolvido
+      </button>
+      <a [routerLink]="['/editar', item.id]" class="btn btn-warning">Editar Anúncio</a>
+      <button (click)="excluir()" class="btn btn-danger">Excluir Anúncio</button>
+      <a routerLink="/" class="btn btn-outline-secondary ms-auto">Voltar</a>
+    </div>
+  </div>
+</div>

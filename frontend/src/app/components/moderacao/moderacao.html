@@ -1,0 +1,40 @@
+<h4 class="mb-3">Anúncios Aguardando Aprovação (Moderador)</h4>
+
+<div *ngIf="pendentes.length === 0" class="alert alert-success">
+  Não há nenhum anúncio pendente de aprovação no momento.
+</div>
+
+<div class="table-responsive" *ngIf="pendentes.length > 0">
+  <table class="table table-bordered table-hover align-middle">
+    <thead class="table-dark">
+      <tr>
+        <th>Foto</th>
+        <th>Tipo</th>
+        <th>Objeto</th>
+        <th>Descrição</th>
+        <th>Local / Data</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let item of pendentes">
+        <td style="width: 90px;">
+          <img *ngIf="item.foto" [src]="itemService.baseUrl + item.foto" width="70" height="70" style="object-fit: cover;">
+          <span *ngIf="!item.foto" class="text-muted small">Sem foto</span>
+        </td>
+        <td>
+          <span class="badge" [ngClass]="item.tipo === 'perdido' ? 'bg-danger' : 'bg-primary'">
+            {{ item.tipo | uppercase }}
+          </span>
+        </td>
+        <td class="fw-bold">{{ item.nome }}</td>
+        <td>{{ item.descricao }}</td>
+        <td>{{ item.local }}<br><small class="text-muted">{{ item.data }}</small></td>
+        <td>
+          <button (click)="aprovar(item.id!)" class="btn btn-success btn-sm me-2">Aprovar</button>
+          <button (click)="rejeitar(item.id!)" class="btn btn-danger btn-sm">Rejeitar</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

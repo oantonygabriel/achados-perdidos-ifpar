@@ -1,0 +1,46 @@
+<div class="card shadow-sm mx-auto" style="max-width: 600px;">
+  <div class="card-header bg-success text-white">
+    <h5 class="mb-0">{{ editandoId ? 'Editar Anúncio' : 'Cadastrar Objeto Perdido ou Encontrado' }}</h5>
+  </div>
+  <div class="card-body">
+    <form (ngSubmit)="salvar()">
+      <div class="mb-3">
+        <label class="form-label">Categoria do Registro</label>
+        <select class="form-select" [(ngModel)]="item.tipo" name="tipo" required>
+          <option value="perdido">Perdi este objeto (RF01)</option>
+          <option value="encontrado">Encontrei este objeto (RF02)</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Nome do Objeto</label>
+        <input type="text" class="form-control" [(ngModel)]="item.nome" name="nome" required placeholder="Ex: Garrafa térmica azul">
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label">Descrição Detalhada</label>
+        <textarea class="form-control" rows="3" [(ngModel)]="item.descricao" name="descricao" required placeholder="Marca, adesivos, características..."></textarea>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="form-label">Local no IFPAR</label>
+          <input type="text" class="form-control" [(ngModel)]="item.local" name="local" required placeholder="Ex: Biblioteca, Bloco B">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Data</label>
+          <input type="date" class="form-control" [(ngModel)]="item.data" name="data" required>
+        </div>
+      </div>
+
+      <div class="mb-3" *ngIf="!editandoId">
+        <label class="form-label">Foto do Objeto (Opcional)</label>
+        <input type="file" class="form-control" (change)="onFileSelected($event)" accept="image/*">
+      </div>
+
+      <button type="submit" class="btn btn-success w-100">
+        {{ editandoId ? 'Salvar Alterações' : 'Enviar para Aprovação' }}
+      </button>
+    </form>
+  </div>
+</div>
