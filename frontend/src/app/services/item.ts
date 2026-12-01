@@ -7,8 +7,8 @@ import { Item } from '../models/item.model';
   providedIn: 'root'
 })
 export class ItemService {
-  private apiUrl = 'http://localhost:3000/api/itens';
-  public baseUrl = 'http://localhost:3000';
+  private apiUrl = 'https://achados-perdidos-ifpar.onrender.com/api/itens';
+  public baseUrl = 'https://achados-perdidos-ifpar.onrender.com';
 
   constructor(private http: HttpClient) {}
 
