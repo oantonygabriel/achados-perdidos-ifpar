@@ -1,22 +1,28 @@
 const express = require('express');
 const cors = require('cors');
-const sqlite3 = require('sqlite3');
-const { open } = require('sqlite');
+const initSqlJs = require('sql.js');
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+
+// Garante que a pasta uploads existe
+const uploadsDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
 
 // Middlewares
 app.use(cors());
 app.use(express.json());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(uploadsDir));
 
 // Configuração do Multer para upload de fotos
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/');
+    cb(null, uploadsDir);
   },
   filename: (req, file, cb) => {
     cb(null, Date.now() + path.extname(file.originalname));
@@ -24,16 +30,53 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-let db;
+const dbPath = path.join(__dirname, 'database.sqlite');
+let sqlDb;
 
-// Inicializa o Banco de Dados SQLite
+function saveDB() {
+  const data = sqlDb.export();
+  fs.writeFileSync(dbPath, Buffer.from(data));
+}
+
+// Camada compatível com db.run / db.get / db.all
+const db = {
+  run(sql, params = []) {
+    sqlDb.run(sql, params);
+    const res = sqlDb.exec('SELECT last_insert_rowid() AS id');
+    const lastID = res[0]?.values[0]?.[0] ?? null;
+    saveDB();
+    return { lastID };
+  },
+  get(sql, params = []) {
+    const stmt = sqlDb.prepare(sql);
+    stmt.bind(params);
+    const row = stmt.step() ? stmt.getAsObject() : undefined;
+    stmt.free();
+    return row;
+  },
+  all(sql, params = []) {
+    const stmt = sqlDb.prepare(sql);
+    stmt.bind(params);
+    const rows = [];
+    while (stmt.step()) {
+      rows.push(stmt.getAsObject());
+    }
+    stmt.free();
+    return rows;
+  }
+};
+
+// Inicializa o Banco de Dados SQLite (sql.js)
 async function initDB() {
-  db = await open({
-    filename: './database.sqlite',
-    driver: sqlite3.Database
-  });
+  const SQL = await initSqlJs();
+  if (fs.existsSync(dbPath)) {
+    const fileBuffer = fs.readFileSync(dbPath);
+    sqlDb = new SQL.Database(fileBuffer);
+  } else {
+    sqlDb = new SQL.Database();
+  }
 
-  await db.exec(`
+  sqlDb.run(`
     CREATE TABLE IF NOT EXISTS itens (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       nome TEXT NOT NULL,
@@ -46,20 +89,19 @@ async function initDB() {
       devolvido INTEGER DEFAULT 0
     )
   `);
-  console.log('Banco de dados SQLite pronto!');
+  saveDB();
+  console.log('Banco de dados SQLite (sql.js) pronto!');
 }
-
-initDB();
 
 // --- ROTAS DA API REST ---
 
 // RF01 e RF02: Cadastrar objeto perdido ou encontrado
-app.post('/api/itens', upload.single('foto'), async (req, res) => {
+app.post('/api/itens', upload.single('foto'), (req, res) => {
   try {
     const { nome, descricao, local, data, tipo } = req.body;
     const foto = req.file ? `/uploads/${req.file.filename}` : null;
 
-    const result = await db.run(
+    const result = db.run(
       `INSERT INTO itens (nome, descricao, local, data, tipo, foto, aprovado, devolvido)
        VALUES (?, ?, ?, ?, ?, ?, 0, 0)`,
       [nome, descricao, local, data, tipo, foto]
@@ -72,7 +114,7 @@ app.post('/api/itens', upload.single('foto'), async (req, res) => {
 });
 
 // RF03, RF04, RF05: Listar anúncios aprovados (com pesquisa e filtro)
-app.get('/api/itens', async (req, res) => {
+app.get('/api/itens', (req, res) => {
   try {
     const { busca, tipo } = req.query;
     let query = 'SELECT * FROM itens WHERE aprovado = 1';
@@ -89,7 +131,7 @@ app.get('/api/itens', async (req, res) => {
     }
 
     query += ' ORDER BY id DESC';
-    const itens = await db.all(query, params);
+    const itens = db.all(query, params);
     res.json(itens);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -97,9 +139,9 @@ app.get('/api/itens', async (req, res) => {
 });
 
 // RF09: Listar anúncios pendentes para o moderador
-app.get('/api/itens/pendentes', async (req, res) => {
+app.get('/api/itens/pendentes', (req, res) => {
   try {
-    const itens = await db.all('SELECT * FROM itens WHERE aprovado = 0 ORDER BY id DESC');
+    const itens = db.all('SELECT * FROM itens WHERE aprovado = 0 ORDER BY id DESC');
     res.json(itens);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -107,9 +149,9 @@ app.get('/api/itens/pendentes', async (req, res) => {
 });
 
 // RF06: Visualizar detalhes de um anúncio
-app.get('/api/itens/:id', async (req, res) => {
+app.get('/api/itens/:id', (req, res) => {
   try {
-    const item = await db.get('SELECT * FROM itens WHERE id = ?', [req.params.id]);
+    const item = db.get('SELECT * FROM itens WHERE id = ?', [req.params.id]);
     if (!item) return res.status(404).json({ error: 'Objeto não encontrado' });
     res.json(item);
   } catch (error) {
@@ -118,10 +160,10 @@ app.get('/api/itens/:id', async (req, res) => {
 });
 
 // RF07: Editar anúncio
-app.put('/api/itens/:id', async (req, res) => {
+app.put('/api/itens/:id', (req, res) => {
   try {
     const { nome, descricao, local, data, tipo } = req.body;
-    await db.run(
+    db.run(
       `UPDATE itens SET nome = ?, descricao = ?, local = ?, data = ?, tipo = ? WHERE id = ?`,
       [nome, descricao, local, data, tipo, req.params.id]
     );
@@ -132,9 +174,9 @@ app.put('/api/itens/:id', async (req, res) => {
 });
 
 // RF09: Aprovar anúncio
-app.patch('/api/itens/:id/aprovar', async (req, res) => {
+app.patch('/api/itens/:id/aprovar', (req, res) => {
   try {
-    await db.run('UPDATE itens SET aprovado = 1 WHERE id = ?', [req.params.id]);
+    db.run('UPDATE itens SET aprovado = 1 WHERE id = ?', [req.params.id]);
     res.json({ message: 'Anúncio aprovado e publicado!' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -142,9 +184,9 @@ app.patch('/api/itens/:id/aprovar', async (req, res) => {
 });
 
 // RF08: Marcar objeto como devolvido
-app.patch('/api/itens/:id/devolver', async (req, res) => {
+app.patch('/api/itens/:id/devolver', (req, res) => {
   try {
-    await db.run('UPDATE itens SET devolvido = 1 WHERE id = ?', [req.params.id]);
+    db.run('UPDATE itens SET devolvido = 1 WHERE id = ?', [req.params.id]);
     res.json({ message: 'Objeto marcado como devolvido!' });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -152,15 +194,17 @@ app.patch('/api/itens/:id/devolver', async (req, res) => {
 });
 
 // RF07: Excluir anúncio
-app.delete('/api/itens/:id', async (req, res) => {
+app.delete('/api/itens/:id', (req, res) => {
   try {
-    await db.run('DELETE FROM itens WHERE id = ?', [req.params.id]);
+    db.run('DELETE FROM itens WHERE id = ?', [req.params.id]);
     res.json({ message: 'Anúncio excluído!' });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Servidor rodando em http://localhost:${PORT}`);
+initDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Servidor rodando na porta ${PORT}`);
+  });
 });
