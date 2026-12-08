@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ItemService } from '../../services/item';
@@ -16,7 +16,8 @@ export class Detalhes implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    public itemService: ItemService
+    public itemService: ItemService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -25,7 +26,10 @@ export class Detalhes implements OnInit {
   }
 
   carregarItem(id: number): void {
-    this.itemService.buscarPorId(id).subscribe(dados => this.item = dados);
+    this.itemService.buscarPorId(id).subscribe(dados => {
+      this.item = dados;
+      this.cdr.detectChanges();
+    });
   }
 
   marcarDevolvido(): void {
