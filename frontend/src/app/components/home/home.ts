@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -16,7 +16,10 @@ export class Home implements OnInit {
   busca: string = '';
   filtroTipo: string = '';
 
-  constructor(public itemService: ItemService) {}
+  constructor(
+    public itemService: ItemService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.carregarItens();
@@ -25,6 +28,7 @@ export class Home implements OnInit {
   carregarItens(): void {
     this.itemService.listarAprovados(this.busca, this.filtroTipo).subscribe(dados => {
       this.itens = dados;
+      this.cdr.detectChanges();
     });
   }
 }
