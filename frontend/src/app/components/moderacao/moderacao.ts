@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ItemService } from '../../services/item';
 import { Item } from '../../models/item.model';
@@ -12,14 +12,20 @@ import { Item } from '../../models/item.model';
 export class Moderacao implements OnInit {
   pendentes: Item[] = [];
 
-  constructor(public itemService: ItemService) {}
+  constructor(
+    public itemService: ItemService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.carregarPendentes();
   }
 
   carregarPendentes(): void {
-    this.itemService.listarPendentes().subscribe(dados => this.pendentes = dados);
+    this.itemService.listarPendentes().subscribe(dados => {
+      this.pendentes = dados;
+      this.cdr.detectChanges();
+    });
   }
 
   aprovar(id: number): void {
